@@ -26,7 +26,7 @@ export function NicheBreakdown({ niches }: { niches: NicheStats[] }) {
       <div className="mb-4">
         <h2 className="text-base font-semibold">Niche bontás</h2>
         <p className="mt-1 text-sm muted">
-          20 niche + Person Lead Found: kiküldve, válasz és várólistás ellenőrzött lead
+          Niche-enként: kiküldve, válasz és várólistás ellenőrzött lead
         </p>
       </div>
 

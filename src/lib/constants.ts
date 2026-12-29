@@ -71,4 +71,6 @@ export const STATUS_LABELS: Record<string, string> = {
 export const LEAD_TYPE_LABELS: Record<string, string> = {
   nincs_weboldal: "Nincs weboldal",
   gyenge_weboldal: "Gyenge weboldal",
+  jo_weboldal: "Jó weboldal",
+  "": "—",
 };

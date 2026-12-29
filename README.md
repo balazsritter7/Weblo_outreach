@@ -40,7 +40,52 @@ A **Frissítés** gomb a `/api/dashboard?refresh=1` végpontot hívja, cache né
 
 ## Az n8n webhooktól várt JSON
 
-A `GET /api/dashboard` ezt a sémát várja. A KPI-k, napi sorok, fiókok és niche-ek elhagyhatók: ilyenkor a `leads` tömbből számolja újra őket.
+A `GET /api/dashboard` a live n8n webhook (`GET /webhook/outreach-dashboard-stats`) alábbi sémáját várja. A normalizáló a korábbi belső / pillanatkép mezőneveket is elfogadja, ezért mindkét alak ugyanúgy megjelenik.
+
+```json
+{
+  "dataSource": "live",
+  "updatedAt": "2026-12-29T16:24:31+01:00",
+  "updatedAtLabel": "2026. dec. 29. 16:24 CET",
+  "kpis": {
+    "sentToday": 0,
+    "dailyGoal": 100,
+    "sentLast7Days": 42,
+    "sentTotal": 102,
+    "repliedTotal": 1,
+    "replyRate": 1,
+    "verifiedReadyQueue": 8,
+    "bouncedTotal": 0,
+    "doNotContactTotal": 0
+  },
+  "dailySeries": [{ "date": "2026-12-29", "sent": 0, "replied": 0 }],
+  "accounts": [
+    { "id": "balazsritter6", "label": "balazsritter6", "email": "balazsritter7@gmail.com", "sentToday": 0, "dailyCap": 50, "sentTotal": 102 },
+    { "id": "Blaze_email", "label": "Blaze_email", "email": "blaze@webloteam.com", "sentToday": 0, "dailyCap": 17, "sentTotal": 0 },
+    { "id": "balazs_webloteam", "label": "balazs_webloteam", "email": "balazs@webloteam.com", "sentToday": 0, "dailyCap": 17, "sentTotal": 0 },
+    { "id": "szendevideosemail", "label": "szendevideosemail", "email": "peter@webloteam.com", "sentToday": 0, "dailyCap": 16, "sentTotal": 0 }
+  ],
+  "niches": [{ "niche": "Beauty Salons", "sent": 87, "replied": 1, "queued": 3, "bounced": 0, "total": 91 }],
+  "leads": [{ "company": "...", "email": "...", "niche": "...", "leadType": "gyenge_weboldal", "status": "Kiküldve", "sentAt": "2026-12-29 16:15", "sender": "balazsritter6", "icebreaker": "" }]
+}
+```
+
+Mezőmegfeleltetés a felület belső modelljéhez:
+
+| n8n mező | Belső mező |
+| --- | --- |
+| `updatedAt` | `generatedAt` |
+| `kpis.repliedTotal` | `kpis.replied` |
+| `kpis.verifiedReadyQueue` | `kpis.verifiedQueued` |
+| `kpis.bouncedTotal` | `kpis.bounced` |
+| `kpis.doNotContactTotal` | `kpis.doNotContact` |
+| `dailySeries` | `dailySends` |
+| `niches[].queued` | `niches[].queuedVerified` |
+| `leads[].sender` | `leads[].senderAccount` |
+| `leads[].status` = `Kiküldve` / `Válaszolt` / `Várólistán` | `sent` / `replied` / `queued` |
+| `leads[].sentAt` = `YYYY-MM-DD HH:mm` | CET helyi idő, ISO-ra alakítva |
+
+A KPI-k, napi sorok, fiókok és niche-ek elhagyhatók: ilyenkor a `leads` tömbből számolja újra őket. A korábbi belső séma továbbra is érvényes:
 
 ```json
 {
@@ -125,11 +170,11 @@ A `GET /api/dashboard` ezt a sémát várja. A KPI-k, napi sorok, fiókok és ni
 
 | Mező | Értékek |
 | --- | --- |
-| `status` | `sent`, `replied`, `queued`, `bounced`, `do_not_contact` |
-| `leadType` | `nincs_weboldal`, `gyenge_weboldal` |
-| `senderAccount` | `balazsritter6`, `Blaze_email`, `balazs_webloteam`, `szendevideosemail` |
-| `sentAt` | ISO időbélyeg; a felület CET / Europe/Budapest szerint jelenít meg |
-| `dailySends[].date` | `YYYY-MM-DD` CET nap |
+| `status` | `sent`, `replied`, `queued`, `bounced`, `do_not_contact`, vagy a magyar címkék: `Kiküldve`, `Válaszolt`, `Várólistán` |
+| `leadType` | `nincs_weboldal`, `gyenge_weboldal`, `jo_weboldal`, vagy üres |
+| `senderAccount` / `sender` | `balazsritter6`, `Blaze_email`, `balazs_webloteam`, `szendevideosemail` |
+| `sentAt` | ISO időbélyeg, vagy `YYYY-MM-DD HH:mm` CET helyi idő |
+| `dailySends[].date` / `dailySeries[].date` | `YYYY-MM-DD` CET nap |
 
 A normalizáló elfogadja a Google Sheets oszlopneveket is (`Company Name`, `email address`, `Outreach Status`, `Sent At`, `lead_type`, `sent_from`), illetve az n8n `{ "json": { ... } }` burkolót.
 

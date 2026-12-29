@@ -5,7 +5,7 @@ export type LeadStatus =
   | "bounced"
   | "do_not_contact";
 
-export type LeadType = "nincs_weboldal" | "gyenge_weboldal";
+export type LeadType = "nincs_weboldal" | "gyenge_weboldal" | "jo_weboldal" | "";
 
 export type DataSource = "live" | "snapshot";
 

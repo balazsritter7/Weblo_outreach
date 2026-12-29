@@ -167,7 +167,9 @@ export function LeadsTable({ leads }: { leads: LeadRow[] }) {
                   <td className="px-2 py-3 font-medium">{lead.company}</td>
                   <td className="px-2 py-3 muted">{lead.email}</td>
                   <td className="px-2 py-3">{lead.niche}</td>
-                  <td className="px-2 py-3">{LEAD_TYPE_LABELS[lead.leadType]}</td>
+                  <td className="px-2 py-3">
+                    {LEAD_TYPE_LABELS[lead.leadType] ?? "—"}
+                  </td>
                   <td className="px-2 py-3">
                     <StatusPill status={lead.status} />
                   </td>
