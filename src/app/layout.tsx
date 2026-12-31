@@ -15,7 +15,7 @@ const geistMono = Geist_Mono({
 export const metadata: Metadata = {
   title: "Weblo Outreach Dashboard",
   description:
-    "Ritter Balázs megkeresési összesítője: napi küldések, fiókkeretek, niche bontás és leadtábla.",
+    "Ritter Balázs megkeresési összesítője: napi küldések, hívandó leadek, fiókkeretek, niche bontás és leadtábla.",
   robots: { index: false, follow: false },
 };
 

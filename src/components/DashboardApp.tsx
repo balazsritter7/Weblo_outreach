@@ -6,6 +6,7 @@ import { useState } from "react";
 import { formatCetClock } from "@/lib/time";
 import type { DashboardApiResponse } from "@/lib/types";
 import { AccountCards } from "./AccountCards";
+import { CallListSection } from "./CallListSection";
 import { DailyChart } from "./DailyChart";
 import { KpiGrid } from "./KpiGrid";
 import { LeadsTable } from "./LeadsTable";
@@ -50,6 +51,17 @@ export function DashboardApp({
   }
 
   const live = data.dataSource === "live";
+  const callList = data.callList ?? [];
+  const kpis = {
+    ...data.kpis,
+    callListCount: data.kpis.callListCount ?? callList.length,
+  };
+
+  function scrollToCallList() {
+    document
+      .getElementById("hivando-leadek")
+      ?.scrollIntoView({ behavior: "smooth", block: "start" });
+  }
 
   return (
     <div className="mx-auto flex min-h-screen w-full max-w-7xl flex-col px-4 py-5 sm:px-6 lg:px-8">
@@ -112,7 +124,8 @@ export function DashboardApp({
       ) : null}
 
       <div className="flex flex-col gap-4 pb-10">
-        <KpiGrid kpis={data.kpis} />
+        <KpiGrid kpis={kpis} onCallListClick={scrollToCallList} />
+        <CallListSection leads={callList} />
         <DailyChart dailySends={data.dailySends} />
         <AccountCards accounts={data.accounts} />
         <NicheBreakdown niches={data.niches} />

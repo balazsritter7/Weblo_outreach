@@ -2,7 +2,7 @@
 
 Magyar nyelvű, Vercelre telepíthető Next.js dashboard Ritter Balázs (Weblo Agency) 4 fiókos cold outreach rendszeréhez.
 
-A felület egy URL-en mutatja a napi KPI-kat, a kiküldési trendet, a fiókkereteket, a niche bontást és a kereshető leadtáblát.
+A felület egy URL-en mutatja a napi KPI-kat, a hívandó leadek listáját, a kiküldési trendet, a fiókkereteket, a niche bontást és a kereshető leadtáblát.
 
 ## Helyi futtatás
 
@@ -21,6 +21,7 @@ Ha a `N8N_DASHBOARD_WEBHOOK_URL` üres, az app **Pillanatkép mód**-ban indul a
 - 6 bounce
 - 2 `do_not_contact`
 - 7 küldésre kész `verified` lead
+- 8 minta hívandó lead a Call List felülethez
 
 ## Vercel telepítés
 
@@ -56,8 +57,24 @@ A `GET /api/dashboard` a live n8n webhook (`GET /webhook/outreach-dashboard-stat
     "replyRate": 1,
     "verifiedReadyQueue": 8,
     "bouncedTotal": 0,
-    "doNotContactTotal": 0
+    "doNotContactTotal": 0,
+    "callListCount": 1
   },
+  "callList": [
+    {
+      "id": "lead-42",
+      "company": "Summit Roofing",
+      "phone": "+12145550142",
+      "email": "hello@summitroofing.example",
+      "niche": "Roofing",
+      "city": "Dallas",
+      "website": "https://summitroofing.example",
+      "sentAt": "2026-12-22T17:37:54.999Z",
+      "daysSinceSent": 8,
+      "followupStage": "Follow-up #3 elküldve",
+      "callStage": "Call #1"
+    }
+  ],
   "dailySeries": [{ "date": "2026-12-29", "sent": 0, "replied": 0 }],
   "accounts": [
     { "id": "balazsritter6", "label": "balazsritter6", "email": "balazsritter7@gmail.com", "sentToday": 0, "dailyCap": 50, "sentTotal": 102 },
@@ -84,6 +101,8 @@ Mezőmegfeleltetés a felület belső modelljéhez:
 | `leads[].sender` | `leads[].senderAccount` |
 | `leads[].status` = `Kiküldve` / `Válaszolt` / `Várólistán` | `sent` / `replied` / `queued` |
 | `leads[].sentAt` = `YYYY-MM-DD HH:mm` | CET helyi idő, ISO-ra alakítva |
+| `kpis.callListCount` | `kpis.callListCount` (hiányában `callList.length`) |
+| `callList[]` | `callList[]` (hiányában üres tömb) |
 
 A KPI-k, napi sorok, fiókok és niche-ek elhagyhatók: ilyenkor a `leads` tömbből számolja újra őket. A korábbi belső séma továbbra is érvényes:
 
@@ -100,8 +119,10 @@ A KPI-k, napi sorok, fiókok és niche-ek elhagyhatók: ilyenkor a `leads` tömb
     "verifiedQueued": 7,
     "bounced": 6,
     "doNotContact": 2,
-    "dailyGoal": 100
+    "dailyGoal": 100,
+    "callListCount": 0
   },
+  "callList": [],
   "dailySends": [
     { "date": "2026-12-21", "sent": 38 },
     { "date": "2026-12-22", "sent": 60 },
@@ -175,6 +196,8 @@ A KPI-k, napi sorok, fiókok és niche-ek elhagyhatók: ilyenkor a `leads` tömb
 | `senderAccount` / `sender` | `balazsritter6`, `Blaze_email`, `balazs_webloteam`, `szendevideosemail` |
 | `sentAt` | ISO időbélyeg, vagy `YYYY-MM-DD HH:mm` CET helyi idő |
 | `dailySends[].date` / `dailySeries[].date` | `YYYY-MM-DD` CET nap |
+| `callList[].callStage` | `Call #1`, `Call #2`, `Call #3`, `Nurture` |
+| `callList[].daysSinceSent` | Az első e-mail óta eltelt napok száma |
 
 A normalizáló elfogadja a Google Sheets oszlopneveket is (`Company Name`, `email address`, `Outreach Status`, `Sent At`, `lead_type`, `sent_from`), illetve az n8n `{ "json": { ... } }` burkolót.
 

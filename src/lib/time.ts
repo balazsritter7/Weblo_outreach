@@ -143,3 +143,13 @@ export function formatHuDate(dateKey: string): string {
 export function lastNDaysKeys(n: number, today = todayCetKey()): string[] {
   return Array.from({ length: n }, (_, index) => addDays(today, index - (n - 1)));
 }
+
+export function daysSinceCet(iso: string | null | undefined, today = todayCetKey()): number {
+  if (!iso) return 0;
+  const sentDay = cetDateKey(iso);
+  if (!sentDay) return 0;
+  const start = Date.parse(`${sentDay}T12:00:00Z`);
+  const end = Date.parse(`${today}T12:00:00Z`);
+  if (!Number.isFinite(start) || !Number.isFinite(end)) return 0;
+  return Math.max(0, Math.round((end - start) / 86_400_000));
+}

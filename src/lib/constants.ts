@@ -74,3 +74,15 @@ export const LEAD_TYPE_LABELS: Record<string, string> = {
   jo_weboldal: "Jó weboldal",
   "": "—",
 };
+
+export const CALL_LIST_STORAGE_KEY = "weblo-called-leads";
+
+export const CALL_STAGE_LABELS: Record<
+  "Call #1" | "Call #2" | "Call #3" | "Nurture",
+  string
+> = {
+  "Call #1": "Call #1 (7–9. nap)",
+  "Call #2": "Call #2 (10–11. nap)",
+  "Call #3": "Call #3 (12–14. nap)",
+  Nurture: "Nurture (15+ nap)",
+};

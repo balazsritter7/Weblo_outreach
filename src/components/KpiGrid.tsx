@@ -1,3 +1,6 @@
+"use client";
+
+import { Phone } from "lucide-react";
 import type { DashboardKpis } from "@/lib/types";
 
 function formatNumber(value: number): string {
@@ -34,10 +37,16 @@ function KpiCard({
   );
 }
 
-export function KpiGrid({ kpis }: { kpis: DashboardKpis }) {
+export function KpiGrid({
+  kpis,
+  onCallListClick,
+}: {
+  kpis: DashboardKpis;
+  onCallListClick?: () => void;
+}) {
   const progress = (kpis.sentToday / kpis.dailyGoal) * 100;
   return (
-    <section className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+    <section className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
       <KpiCard
         label="Ma kiküldött e-mailek"
         value={`${formatNumber(kpis.sentToday)} / ${formatNumber(kpis.dailyGoal)}`}
@@ -69,6 +78,24 @@ export function KpiGrid({ kpis }: { kpis: DashboardKpis }) {
         value={formatNumber(kpis.bounced + kpis.doNotContact)}
         hint={`${formatNumber(kpis.bounced)} visszapattanás · ${formatNumber(kpis.doNotContact)} tiltás`}
       />
+      <button
+        type="button"
+        onClick={onCallListClick}
+        className="card p-4 text-left transition hover:border-[var(--accent)] sm:p-5"
+      >
+        <div className="flex items-start justify-between gap-3">
+          <p className="text-xs font-medium uppercase tracking-[0.14em] muted">
+            Hívandó leadek
+          </p>
+          <span className="inline-flex h-8 w-8 items-center justify-center rounded-lg bg-[var(--accent-soft)] text-[var(--accent)]">
+            <Phone size={16} />
+          </span>
+        </div>
+        <p className="tabular mt-3 text-3xl font-semibold tracking-tight">
+          {formatNumber(kpis.callListCount)}
+        </p>
+        <p className="mt-2 text-sm muted">Day 8–14 híváseskaláció</p>
+      </button>
     </section>
   );
 }
