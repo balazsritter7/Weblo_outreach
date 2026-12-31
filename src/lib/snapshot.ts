@@ -1,6 +1,8 @@
 import { DAILY_GOAL, NICHES, SENDER_ACCOUNTS } from "./constants";
 import { cetDateKey, lastNDaysKeys, todayCetKey } from "./time";
 import type {
+  CallListLead,
+  CallStage,
   DashboardPayload,
   LeadRow,
   LeadStatus,
@@ -266,6 +268,7 @@ export function computeDashboardFromLeads(
       bounced,
       doNotContact,
       dailyGoal: DAILY_GOAL,
+      callListCount: 0,
     },
     dailySends,
     accounts,
@@ -275,7 +278,48 @@ export function computeDashboardFromLeads(
       const bTime = b.sentAt ?? "";
       return bTime.localeCompare(aTime);
     }),
+    callList: [],
   };
+}
+
+function callStageForDays(daysSinceSent: number): CallStage {
+  if (daysSinceSent >= 15) return "Nurture";
+  if (daysSinceSent >= 12) return "Call #3";
+  if (daysSinceSent >= 10) return "Call #2";
+  return "Call #1";
+}
+
+function snapshotPhone(index: number): string {
+  const area = ["214", "512", "713", "602", "303", "404"][index % 6];
+  const line = String(1000 + ((index * 37) % 9000)).padStart(4, "0");
+  return `+1${area}555${line}`;
+}
+
+function buildSnapshotCallList(leads: LeadRow[]): CallListLead[] {
+  const stageDays = [8, 9, 10, 11, 13, 14, 16, 18];
+  return leads
+    .filter((lead) => lead.status === "sent" && lead.sentAt)
+    .filter((_, index) => index % 11 === 0)
+    .slice(0, 8)
+    .map((lead, index) => {
+      const daysSinceSent = stageDays[index] ?? 8;
+      const cityMatch = lead.company.split(" · ")[1] ?? "";
+      const callStage = callStageForDays(daysSinceSent);
+      return {
+        id: `call-${lead.id}`,
+        company: lead.company.split(" · ")[0] ?? lead.company,
+        phone: snapshotPhone(index),
+        email: lead.email,
+        niche: lead.niche,
+        city: cityMatch,
+        website: `https://${lead.email.split("@")[1] ?? "example.com"}`,
+        sentAt: lead.sentAt as string,
+        daysSinceSent,
+        followupStage:
+          callStage === "Nurture" ? "Nurture sor" : "Follow-up #3 elküldve",
+        callStage,
+      };
+    });
 }
 
 export function buildSnapshotPayload(liveError?: string): DashboardPayload {
@@ -350,9 +394,12 @@ export function buildSnapshotPayload(liveError?: string): DashboardPayload {
     );
   }
 
-  return computeDashboardFromLeads(leads, {
+  const payload = computeDashboardFromLeads(leads, {
     generatedAt: "2026-12-24T18:00:00+01:00",
     dataSource: "snapshot",
     liveError,
   });
+  payload.callList = buildSnapshotCallList(leads);
+  payload.kpis.callListCount = payload.callList.length;
+  return payload;
 }

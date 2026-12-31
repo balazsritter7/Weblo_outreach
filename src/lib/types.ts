@@ -9,6 +9,8 @@ export type LeadType = "nincs_weboldal" | "gyenge_weboldal" | "jo_weboldal" | ""
 
 export type DataSource = "live" | "snapshot";
 
+export type CallStage = "Call #1" | "Call #2" | "Call #3" | "Nurture";
+
 export type SenderAccountId =
   | "balazsritter6"
   | "Blaze_email"
@@ -48,6 +50,20 @@ export interface LeadRow {
   icebreaker: string;
 }
 
+export interface CallListLead {
+  id: string;
+  company: string;
+  phone: string;
+  email: string;
+  niche: string;
+  city: string;
+  website: string;
+  sentAt: string;
+  daysSinceSent: number;
+  followupStage: string;
+  callStage: CallStage;
+}
+
 export interface DashboardKpis {
   sentToday: number;
   sentLast7Days: number;
@@ -58,6 +74,7 @@ export interface DashboardKpis {
   bounced: number;
   doNotContact: number;
   dailyGoal: number;
+  callListCount: number;
 }
 
 export interface DashboardPayload {
@@ -70,6 +87,7 @@ export interface DashboardPayload {
   accounts: SenderAccountStats[];
   niches: NicheStats[];
   leads: LeadRow[];
+  callList: CallListLead[];
 }
 
 export interface DashboardApiResponse extends DashboardPayload {

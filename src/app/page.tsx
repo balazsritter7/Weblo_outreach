@@ -14,7 +14,7 @@ export default function Home() {
     <Suspense
       fallback={
         <div className="mx-auto grid min-h-screen w-full max-w-7xl gap-3 px-4 py-8 sm:grid-cols-2 xl:grid-cols-3">
-          {Array.from({ length: 6 }).map((_, index) => (
+          {Array.from({ length: 7 }).map((_, index) => (
             <div key={index} className="card h-32 animate-pulse" />
           ))}
         </div>

@@ -1,7 +1,9 @@
 import { SENDER_ACCOUNTS } from "./constants";
 import { computeDashboardFromLeads } from "./snapshot";
-import { toIsoTimestamp } from "./time";
+import { daysSinceCet, toIsoTimestamp } from "./time";
 import type {
+  CallListLead,
+  CallStage,
   DashboardPayload,
   LeadRow,
   LeadStatus,
@@ -174,6 +176,90 @@ function normalizeLead(raw: unknown, index: number): LeadRow | null {
   };
 }
 
+const CALL_STAGES: CallStage[] = ["Call #1", "Call #2", "Call #3", "Nurture"];
+
+function normalizeCallStage(value: unknown, daysSinceSent: number): CallStage {
+  const raw = asString(value)
+    .toLowerCase()
+    .replace(/[_-]+/g, " ")
+    .replace(/\s+/g, " ");
+  if (raw.includes("nurture") || raw.includes("ápol") || raw.includes("apol")) {
+    return "Nurture";
+  }
+  if (/\b3\b/.test(raw) || raw.includes("call #3") || raw.includes("call 3")) {
+    return "Call #3";
+  }
+  if (/\b2\b/.test(raw) || raw.includes("call #2") || raw.includes("call 2")) {
+    return "Call #2";
+  }
+  if (/\b1\b/.test(raw) || raw.includes("call #1") || raw.includes("call 1")) {
+    return "Call #1";
+  }
+  const exact = CALL_STAGES.find((stage) => stage.toLowerCase() === raw);
+  if (exact) return exact;
+  if (daysSinceSent >= 15) return "Nurture";
+  if (daysSinceSent >= 12) return "Call #3";
+  if (daysSinceSent >= 10) return "Call #2";
+  return "Call #1";
+}
+
+function normalizeCallLead(raw: unknown, index: number): CallListLead | null {
+  const record = asRecord(raw);
+  if (!record) return null;
+
+  const company =
+    asString(record.company) ||
+    asString(record.companyName) ||
+    asString(record["Company Name"]);
+  const email =
+    asString(record.email) ||
+    asString(record["email address"]) ||
+    asString(record["Email Address"]);
+  const phone =
+    asString(record.phone) ||
+    asString(record.phoneNumber) ||
+    asString(record["Phone"]) ||
+    asString(record["Phone Number"]);
+  if (!company && !email && !phone) return null;
+
+  const sentAtRaw =
+    asString(record.sentAt || record["Sent At"] || record.timestamp) || "";
+  const sentAt = toIsoTimestamp(sentAtRaw) ?? sentAtRaw;
+  const daysFromPayload = asNumber(record.daysSinceSent ?? record.days_since_sent);
+  const daysSinceSent =
+    daysFromPayload ?? (sentAt ? daysSinceCet(sentAt) : 0);
+
+  return {
+    id: asString(record.id) || `${email || phone || company}-${index}`,
+    company: company || "—",
+    phone,
+    email: email || "—",
+    niche:
+      asString(record.niche) ||
+      asString(record.Niche) ||
+      asString(record._niche) ||
+      "Person Lead Found",
+    city: asString(record.city || record.City || record.location),
+    website: asString(record.website || record.Website || record.url),
+    sentAt,
+    daysSinceSent,
+    followupStage: asString(
+      record.followupStage || record.followUpStage || record.followup_stage,
+    ),
+    callStage: normalizeCallStage(
+      record.callStage || record.call_stage,
+      daysSinceSent,
+    ),
+  };
+}
+
+function normalizeCallList(value: unknown): CallListLead[] {
+  if (!Array.isArray(value)) return [];
+  return value
+    .map((item, index) => normalizeCallLead(item, index))
+    .filter((item): item is CallListLead => Boolean(item));
+}
+
 function looksLikeDashboard(record: Record<string, unknown>): boolean {
   return Boolean(
     record.kpis &&
@@ -268,8 +354,14 @@ export function normalizeDashboardPayload(raw: unknown): DashboardPayload {
           firstNumber(kpis, ["doNotContact", "doNotContactTotal"]) ??
           computed.kpis.doNotContact,
         dailyGoal: firstNumber(kpis, ["dailyGoal"]) ?? computed.kpis.dailyGoal,
+        callListCount: computed.kpis.callListCount,
       };
     }
+
+    const callList = normalizeCallList(record.callList ?? record.call_list);
+    computed.callList = callList;
+    computed.kpis.callListCount =
+      firstNumber(kpis, ["callListCount", "call_list_count"]) ?? callList.length;
 
     const dailySeries = normalizeDailySeries(
       record.dailySends ?? record.dailySeries,
@@ -324,8 +416,15 @@ export function normalizeDashboardPayload(raw: unknown): DashboardPayload {
     .map((lead, index) => normalizeLead(lead, index))
     .filter((lead): lead is LeadRow => Boolean(lead));
 
-  return computeDashboardFromLeads(leads, {
+  const payload = computeDashboardFromLeads(leads, {
     generatedAt: record ? generatedAtFrom(record) : new Date().toISOString(),
     dataSource: "live",
   });
+
+  const callList = normalizeCallList(record?.callList ?? record?.call_list);
+  payload.callList = callList;
+  const kpis = asRecord(record?.kpis);
+  payload.kpis.callListCount =
+    firstNumber(kpis, ["callListCount", "call_list_count"]) ?? callList.length;
+  return payload;
 }
